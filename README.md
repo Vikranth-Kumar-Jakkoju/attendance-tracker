@@ -58,9 +58,7 @@ No build tools or package installation are required.
 
 ## Live Demo
 
-`https://YOUR-GITHUB-USERNAME.github.io/attendance-tracker/`
-
-> **Note:** Update `YOUR-GITHUB-USERNAME` with your GitHub username after deploying the repository to GitHub Pages.
+`https://Vikranth-Kumar-Jakkoju.github.io/attendance-tracker/`
 
 ## AI Tools Used
 
