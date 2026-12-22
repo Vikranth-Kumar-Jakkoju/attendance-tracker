@@ -1,0 +1,464 @@
+/**
+ * Module 3: Attendance Tracker Application Behaviour
+ *
+ * Manages application state, localStorage persistence, form validation,
+ * target percentage updates, subject card rendering, and event handling.
+ * Relies on global calculation functions from logic.js:
+ * - percent(a, h)
+ * - canSkip(a, h, t)
+ * - mustAttend(a, h, t)
+ */
+
+(function initAttendanceTracker() {
+  "use strict";
+
+  var STORAGE_KEY = "attendance-v1";
+  var DEFAULT_TARGET = 75;
+
+  /**
+   * Returns a fresh default state object.
+   *
+   * @returns {{target: number, subjects: Array}}
+   */
+  function createDefaultState() {
+    return {
+      target: DEFAULT_TARGET,
+      subjects: []
+    };
+  }
+
+  /**
+   * Checks whether a value is a non-negative whole number.
+   *
+   * @param {*} value
+   * @returns {boolean}
+   */
+  function isNonNegativeWholeNumber(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 0;
+  }
+
+  /**
+   * Checks whether a target value is a whole number between 1 and 99.
+   *
+   * @param {*} value
+   * @returns {boolean}
+   */
+  function isValidTarget(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 99;
+  }
+
+  /**
+   * Validates a single subject entry from stored state.
+   *
+   * @param {*} subject
+   * @returns {boolean}
+   */
+  function isValidSubject(subject) {
+    if (!subject || typeof subject !== "object") {
+      return false;
+    }
+    if (typeof subject.id !== "string" || subject.id.trim().length === 0) {
+      return false;
+    }
+    if (typeof subject.name !== "string" || subject.name.trim().length === 0) {
+      return false;
+    }
+    if (!isNonNegativeWholeNumber(subject.attended) || !isNonNegativeWholeNumber(subject.held)) {
+      return false;
+    }
+    return subject.attended <= subject.held;
+  }
+
+  /**
+   * Loads and validates state from localStorage.
+   * Returns a fresh empty state with target 75 if missing, corrupt, or invalid.
+   *
+   * @returns {{target: number, subjects: Array}}
+   */
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return createDefaultState();
+      }
+
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") {
+        return createDefaultState();
+      }
+
+      if (!isValidTarget(parsed.target) || !Array.isArray(parsed.subjects)) {
+        return createDefaultState();
+      }
+
+      for (var i = 0; i < parsed.subjects.length; i++) {
+        if (!isValidSubject(parsed.subjects[i])) {
+          return createDefaultState();
+        }
+      }
+
+      return {
+        target: parsed.target,
+        subjects: parsed.subjects.map(function (s) {
+          return {
+            id: s.id,
+            name: s.name.trim(),
+            attended: s.attended,
+            held: s.held
+          };
+        })
+      };
+    } catch (err) {
+      return createDefaultState();
+    }
+  }
+
+  /**
+   * Persists the complete state to localStorage inside a try/catch block.
+   *
+   * @param {{target: number, subjects: Array}} currentState
+   */
+  function saveState(currentState) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
+    } catch (err) {
+      // Storage unavailable (e.g. private mode or quota exceeded); continue in-memory.
+    }
+  }
+
+  /**
+   * Generates a unique ID using crypto.randomUUID when available, with a fallback.
+   *
+   * @returns {string}
+   */
+  function generateId() {
+    if (typeof window.crypto !== "undefined" && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return "sub-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+
+  /**
+   * Parses a raw string input into a non-negative whole number, or returns null.
+   *
+   * @param {string} raw
+   * @returns {number|null}
+   */
+  function parseWholeNumberInput(raw) {
+    var trimmed = String(raw).trim();
+    if (!/^\d+$/.test(trimmed)) {
+      return null;
+    }
+    var num = Number(trimmed);
+    return Number.isSafeInteger(num) ? num : null;
+  }
+
+  /**
+   * Formats a percentage number cleanly up to 2 decimal places without trailing zeros.
+   *
+   * @param {number} value
+   * @returns {string}
+   */
+  function formatPercent(value) {
+    return Number(value.toFixed(2)) + "%";
+  }
+
+  /**
+   * Clamps a percentage value to the [0, 100] range for progress bars.
+   *
+   * @param {number} value
+   * @returns {number}
+   */
+  function clampPercent(value) {
+    return Math.max(0, Math.min(100, value));
+  }
+
+  // DOM References
+  var targetInput = document.getElementById("target-input");
+  var overallSummary = document.querySelector(".overall-summary");
+  var overallPercentage = document.getElementById("overall-percentage");
+  var overallCounts = document.getElementById("overall-counts");
+  var overallStatus = document.getElementById("overall-status");
+  var overallProgressBar = document.getElementById("overall-progress-bar");
+  var overallProgressFill = document.getElementById("overall-progress-fill");
+
+  var addSubjectForm = document.getElementById("add-subject-form");
+  var subjectNameInput = document.getElementById("subject-name");
+  var attendedInput = document.getElementById("attended");
+  var heldInput = document.getElementById("held");
+  var formError = document.getElementById("form-error");
+
+  var emptyState = document.getElementById("empty-state");
+  var subjectsList = document.getElementById("subjects-list");
+  var cardTemplate = document.getElementById("subject-card-template");
+
+  var state = loadState();
+
+  /**
+   * Displays a validation error message in #form-error.
+   *
+   * @param {string} message
+   */
+  function showFormError(message) {
+    formError.textContent = message;
+    formError.hidden = false;
+  }
+
+  /**
+   * Clears and hides #form-error.
+   */
+  function clearFormError() {
+    formError.textContent = "";
+    formError.hidden = true;
+  }
+
+  /**
+   * Updates the overall attendance summary section.
+   */
+  function renderOverall() {
+    var totalAttended = 0;
+    var totalHeld = 0;
+
+    for (var i = 0; i < state.subjects.length; i++) {
+      totalAttended += state.subjects[i].attended;
+      totalHeld += state.subjects[i].held;
+    }
+
+    var overallPct = percent(totalAttended, totalHeld);
+
+    overallSummary.classList.remove("is-healthy", "is-below-target");
+
+    if (overallPct === null) {
+      overallPercentage.textContent = "--%";
+      overallCounts.textContent = "0 / 0 classes attended";
+      overallStatus.textContent = "No classes";
+      overallStatus.className = "status-badge status-neutral";
+      overallProgressFill.style.width = "0%";
+      overallProgressBar.setAttribute("aria-valuenow", "0");
+      return;
+    }
+
+    var clamped = clampPercent(overallPct);
+    var meetsTarget = 100 * totalAttended >= state.target * totalHeld;
+
+    overallPercentage.textContent = formatPercent(overallPct);
+    overallCounts.textContent = totalAttended + " / " + totalHeld + " classes attended";
+    overallProgressFill.style.width = clamped + "%";
+    overallProgressBar.setAttribute("aria-valuenow", String(Math.round(clamped)));
+
+    if (meetsTarget) {
+      overallSummary.classList.add("is-healthy");
+      overallStatus.textContent = "On Track";
+      overallStatus.className = "status-badge status-healthy";
+    } else {
+      overallSummary.classList.add("is-below-target");
+      overallStatus.textContent = "Below Target";
+      overallStatus.className = "status-badge status-below";
+    }
+  }
+
+  /**
+   * Renders all subject cards and toggles the empty state.
+   */
+  function renderSubjects() {
+    while (subjectsList.firstChild) {
+      subjectsList.removeChild(subjectsList.firstChild);
+    }
+
+    if (state.subjects.length === 0) {
+      emptyState.hidden = false;
+      subjectsList.hidden = true;
+      return;
+    }
+
+    emptyState.hidden = true;
+    subjectsList.hidden = false;
+
+    var fragment = document.createDocumentFragment();
+
+    for (var i = 0; i < state.subjects.length; i++) {
+      var subject = state.subjects[i];
+      var clone = cardTemplate.content.cloneNode(true);
+      var card = clone.querySelector(".subject-card");
+
+      var nameEl = card.querySelector('[data-field="name"]');
+      var countsEl = card.querySelector('[data-field="counts"]');
+      var statusEl = card.querySelector('[data-field="status"]');
+      var percentageEl = card.querySelector('[data-field="percentage"]');
+      var progressBarEl = card.querySelector('[data-field="progress-bar"]');
+      var progressFillEl = card.querySelector('[data-field="progress-fill"]');
+      var adviceEl = card.querySelector('[data-field="advice"]');
+      var deleteBtn = card.querySelector('[data-action="delete"]');
+
+      card.dataset.id = subject.id;
+      nameEl.textContent = subject.name;
+      countsEl.textContent = subject.attended + " / " + subject.held + " classes";
+      deleteBtn.setAttribute("aria-label", "Delete " + subject.name);
+
+      var pct = percent(subject.attended, subject.held);
+
+      if (pct === null) {
+        percentageEl.textContent = "No classes yet";
+        statusEl.textContent = "No classes";
+        statusEl.className = "status-badge status-neutral";
+        adviceEl.textContent = "No classes yet";
+        progressFillEl.style.width = "0%";
+        progressBarEl.setAttribute("aria-valuenow", "0");
+      } else {
+        var clamped = clampPercent(pct);
+        var meetsTarget = 100 * subject.attended >= state.target * subject.held;
+
+        percentageEl.textContent = formatPercent(pct);
+        progressFillEl.style.width = clamped + "%";
+        progressBarEl.setAttribute("aria-valuenow", String(Math.round(clamped)));
+
+        if (meetsTarget) {
+          card.classList.add("is-healthy");
+          statusEl.textContent = "On Track";
+          statusEl.className = "status-badge status-healthy";
+          adviceEl.textContent = "You can skip " + canSkip(subject.attended, subject.held, state.target) + " classes";
+        } else {
+          card.classList.add("is-below-target");
+          statusEl.textContent = "Below Target";
+          statusEl.className = "status-badge status-below";
+          adviceEl.textContent = "Attend the next " + mustAttend(subject.attended, subject.held, state.target) + " classes";
+        }
+      }
+
+      fragment.appendChild(clone);
+    }
+
+    subjectsList.appendChild(fragment);
+  }
+
+  /**
+   * Synchronizes the UI with the current state.
+   */
+  function render() {
+    if (document.activeElement !== targetInput) {
+      targetInput.value = String(state.target);
+    }
+    renderOverall();
+    renderSubjects();
+  }
+
+  // Target percentage input handlers
+  targetInput.addEventListener("input", function () {
+    var parsedTarget = parseWholeNumberInput(targetInput.value);
+    if (parsedTarget !== null && isValidTarget(parsedTarget)) {
+      state.target = parsedTarget;
+      saveState(state);
+      renderOverall();
+      renderSubjects();
+    }
+  });
+
+  targetInput.addEventListener("change", function () {
+    var parsedTarget = parseWholeNumberInput(targetInput.value);
+    if (parsedTarget === null || !isValidTarget(parsedTarget)) {
+      targetInput.value = String(state.target);
+    }
+  });
+
+  // Add Subject form submission
+  addSubjectForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    var name = subjectNameInput.value.trim();
+    if (!name) {
+      showFormError("Please enter a subject name.");
+      subjectNameInput.focus();
+      return;
+    }
+
+    var attended = parseWholeNumberInput(attendedInput.value);
+    if (attended === null) {
+      showFormError("Classes attended must be a whole number (0 or greater).");
+      attendedInput.focus();
+      return;
+    }
+
+    var held = parseWholeNumberInput(heldInput.value);
+    if (held === null) {
+      showFormError("Total classes held must be a whole number (0 or greater).");
+      heldInput.focus();
+      return;
+    }
+
+    if (attended > held) {
+      showFormError("Classes attended cannot exceed total classes held.");
+      attendedInput.focus();
+      return;
+    }
+
+    clearFormError();
+
+    state.subjects.push({
+      id: generateId(),
+      name: name,
+      attended: attended,
+      held: held
+    });
+
+    saveState(state);
+    render();
+    addSubjectForm.reset();
+    subjectNameInput.focus();
+  });
+
+  // Clear form error as the user edits inputs
+  addSubjectForm.addEventListener("input", function () {
+    if (!formError.hidden) {
+      clearFormError();
+    }
+  });
+
+  // Event delegation for Present, Absent, and Delete buttons
+  subjectsList.addEventListener("click", function (event) {
+    var actionBtn = event.target.closest("[data-action]");
+    if (!actionBtn) {
+      return;
+    }
+
+    var card = actionBtn.closest(".subject-card");
+    if (!card) {
+      return;
+    }
+
+    var subjectId = card.dataset.id;
+    var subjectIndex = -1;
+    for (var i = 0; i < state.subjects.length; i++) {
+      if (state.subjects[i].id === subjectId) {
+        subjectIndex = i;
+        break;
+      }
+    }
+
+    if (subjectIndex === -1) {
+      return;
+    }
+
+    var action = actionBtn.dataset.action;
+    var subject = state.subjects[subjectIndex];
+
+    if (action === "present") {
+      subject.attended += 1;
+      subject.held += 1;
+      saveState(state);
+      render();
+    } else if (action === "absent") {
+      subject.held += 1;
+      saveState(state);
+      render();
+    } else if (action === "delete") {
+      if (window.confirm('Delete "' + subject.name + '"?')) {
+        state.subjects.splice(subjectIndex, 1);
+        saveState(state);
+        render();
+      }
+    }
+  });
+
+  // Initial render on page load
+  render();
+})();

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Attendance Tracker — Module 1 Tests</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 24px;
+      color: #222;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 16px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 760px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f4f4f4;
+    }
+    .pass {
+      color: #0a7a0a;
+      font-weight: bold;
+    }
+    .fail {
+      color: #c40000;
+      font-weight: bold;
+    }
+    #summary {
+      margin-top: 16px;
+      font-weight: bold;
+      font-size: 1.05rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Attendance Tracker — Module 1 Tests</h1>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Test Case</th>
+        <th>Expected</th>
+        <th>Actual</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="test-results"></tbody>
+  </table>
+
+  <div id="summary"></div>
+
+  <script src="logic.js"></script>
+  <script>
+    (function runTests() {
+      var target = 75;
+      var cases = [
+        {
+          name: "Attended 36 / Held 40 (Target 75%)",
+          expected: { canSkip: 8, mustAttend: 0 },
+          actual: function () {
+            return {
+              canSkip: canSkip(36, 40, target),
+              mustAttend: mustAttend(36, 40, target)
+            };
+          },
+          check: function (exp, act) {
+            return act.canSkip === exp.canSkip && act.mustAttend === exp.mustAttend;
+          },
+          format: function (val) {
+            return "canSkip: " + val.canSkip + ", mustAttend: " + val.mustAttend;
+          }
+        },
+        {
+          name: "Attended 30 / Held 40 (Target 75%)",
+          expected: { canSkip: 0, mustAttend: 0 },
+          actual: function () {
+            return {
+              canSkip: canSkip(30, 40, target),
+              mustAttend: mustAttend(30, 40, target)
+            };
+          },
+          check: function (exp, act) {
+            return act.canSkip === exp.canSkip && act.mustAttend === exp.mustAttend;
+          },
+          format: function (val) {
+            return "canSkip: " + val.canSkip + ", mustAttend: " + val.mustAttend;
+          }
+        },
+        {
+          name: "Attended 29 / Held 40 (Target 75%)",
+          expected: { canSkip: 0, mustAttend: 4 },
+          actual: function () {
+            return {
+              canSkip: canSkip(29, 40, target),
+              mustAttend: mustAttend(29, 40, target)
+            };
+          },
+          check: function (exp, act) {
+            return act.canSkip === exp.canSkip && act.mustAttend === exp.mustAttend;
+          },
+          format: function (val) {
+            return "canSkip: " + val.canSkip + ", mustAttend: " + val.mustAttend;
+          }
+        },
+        {
+          name: "Attended 20 / Held 40 (Target 75%)",
+          expected: { canSkip: 0, mustAttend: 40 },
+          actual: function () {
+            return {
+              canSkip: canSkip(20, 40, target),
+              mustAttend: mustAttend(20, 40, target)
+            };
+          },
+          check: function (exp, act) {
+            return act.canSkip === exp.canSkip && act.mustAttend === exp.mustAttend;
+          },
+          format: function (val) {
+            return "canSkip: " + val.canSkip + ", mustAttend: " + val.mustAttend;
+          }
+        },
+        {
+          name: "percent(0, 0) === null",
+          expected: null,
+          actual: function () {
+            return percent(0, 0);
+          },
+          check: function (exp, act) {
+            return act === exp;
+          },
+          format: function (val) {
+            return String(val);
+          }
+        }
+      ];
+
+      var tbody = document.getElementById("test-results");
+      var passed = 0;
+      var failed = 0;
+
+      for (var i = 0; i < cases.length; i++) {
+        var tc = cases[i];
+        var act = tc.actual();
+        var ok = tc.check(tc.expected, act);
+
+        if (ok) {
+          passed++;
+        } else {
+          failed++;
+        }
+
+        var row = document.createElement("tr");
+
+        var nameCell = document.createElement("td");
+        nameCell.textContent = tc.name;
+
+        var expCell = document.createElement("td");
+        expCell.textContent = tc.format(tc.expected);
+
+        var actCell = document.createElement("td");
+        actCell.textContent = tc.format(act);
+
+        var statusCell = document.createElement("td");
+        statusCell.textContent = ok ? "PASS" : "FAIL";
+        statusCell.className = ok ? "pass" : "fail";
+
+        row.appendChild(nameCell);
+        row.appendChild(expCell);
+        row.appendChild(actCell);
+        row.appendChild(statusCell);
+        tbody.appendChild(row);
+      }
+
+      var summary = document.getElementById("summary");
+      summary.textContent = "Summary: " + passed + " passed, " + failed + " failed (Total: " + cases.length + ")";
+    })();
+  </script>
+</body>
+</html>

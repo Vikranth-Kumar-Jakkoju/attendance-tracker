@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-text">
+        <h1>Attendance Tracker</h1>
+        <p class="subtitle">Track subject-wise attendance and know how many classes you can skip or must attend.</p>
+      </div>
+      <div class="target-control">
+        <label for="target-input">Target %</label>
+        <div class="target-input-wrap">
+          <input
+            id="target-input"
+            name="target"
+            type="number"
+            min="1"
+            max="99"
+            step="1"
+            value="75"
+            inputmode="numeric"
+            aria-describedby="target-hint"
+          >
+          <span class="input-unit" aria-hidden="true">%</span>
+        </div>
+        <span id="target-hint" class="sr-only">Enter a whole number between 1 and 99</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="card overall-summary" aria-labelledby="overall-heading">
+        <div class="summary-top">
+          <div>
+            <h2 id="overall-heading" class="section-label">Overall Attendance</h2>
+            <p id="overall-counts" class="summary-counts">0 / 0 classes attended</p>
+          </div>
+          <div class="summary-metrics">
+            <span id="overall-status" class="status-badge status-neutral">No classes</span>
+            <span id="overall-percentage" class="overall-percentage">--%</span>
+          </div>
+        </div>
+        <div
+          id="overall-progress-bar"
+          class="progress-track"
+          role="progressbar"
+          aria-label="Overall attendance percentage"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="overall-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </section>
+
+      <section class="card add-subject-section" aria-labelledby="add-subject-heading">
+        <h2 id="add-subject-heading" class="section-title">Add Subject</h2>
+        <form id="add-subject-form" class="subject-form" novalidate>
+          <div class="form-grid">
+            <div class="form-field form-field-name">
+              <label for="subject-name">Subject Name</label>
+              <input
+                id="subject-name"
+                name="subjectName"
+                type="text"
+                placeholder="e.g. Database Management"
+                autocomplete="off"
+                required
+              >
+            </div>
+            <div class="form-field">
+              <label for="attended">Classes Attended</label>
+              <input
+                id="attended"
+                name="attended"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="0"
+                inputmode="numeric"
+                required
+              >
+            </div>
+            <div class="form-field">
+              <label for="held">Total Classes Held</label>
+              <input
+                id="held"
+                name="held"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="0"
+                inputmode="numeric"
+                required
+              >
+            </div>
+          </div>
+          <p id="form-error" class="form-error" role="alert" aria-live="polite" hidden></p>
+          <div class="form-actions">
+            <button type="submit" id="add-subject-btn" class="btn btn-primary">Add Subject</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="subjects-section" aria-labelledby="subjects-heading">
+        <div class="section-header">
+          <h2 id="subjects-heading" class="section-title">Subjects</h2>
+        </div>
+
+        <div id="empty-state" class="card empty-state">
+          <p class="empty-title">No subjects added yet</p>
+          <p class="empty-subtitle">Add a subject above to start tracking your attendance.</p>
+        </div>
+
+        <div id="subjects-list" class="subjects-list" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <template id="subject-card-template">
+    <article class="card subject-card" data-id="">
+      <div class="subject-card-header">
+        <div class="subject-title-group">
+          <h3 class="subject-name" data-field="name">Subject Name</h3>
+          <p class="subject-counts" data-field="counts">0 / 0 classes</p>
+        </div>
+        <div class="subject-score-group">
+          <span class="status-badge" data-field="status">Status</span>
+          <span class="subject-percentage" data-field="percentage">--%</span>
+        </div>
+      </div>
+
+      <div
+        class="progress-track"
+        data-field="progress-bar"
+        role="progressbar"
+        aria-label="Subject attendance percentage"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="progress-fill" data-field="progress-fill" style="width: 0%;"></div>
+      </div>
+
+      <p class="subject-advice" data-field="advice">No classes yet</p>
+
+      <div class="subject-actions">
+        <button type="button" class="btn btn-present" data-action="present">Present</button>
+        <button type="button" class="btn btn-absent" data-action="absent">Absent</button>
+        <button type="button" class="btn btn-delete" data-action="delete" aria-label="Delete subject">Delete</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="logic.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
