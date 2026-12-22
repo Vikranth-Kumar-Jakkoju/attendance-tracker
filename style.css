@@ -467,6 +467,125 @@ body {
   color: var(--red-text);
 }
 
+/* What-if Attendance Planner (hypothetical preview) */
+.whatif-planner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.whatif-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.whatif-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+
+.whatif-counts {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.whatif-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.whatif-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.whatif-field label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.whatif-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-card);
+}
+
+.whatif-field input.is-invalid {
+  border-color: var(--red-bar);
+  background-color: #fff5f5;
+}
+
+.whatif-error {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--red-text);
+  background-color: var(--red-bg);
+  border: 1px solid var(--red-border);
+}
+
+.whatif-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.whatif-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.whatif-percentage {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.subject-card .whatif-planner .progress-fill {
+  background-color: var(--accent-primary);
+}
+
+.subject-card .whatif-planner.is-healthy .progress-fill {
+  background-color: var(--green-bar);
+}
+
+.subject-card .whatif-planner.is-healthy .whatif-percentage {
+  color: var(--green-text);
+}
+
+.subject-card .whatif-planner.is-below-target .progress-fill {
+  background-color: var(--red-bar);
+}
+
+.subject-card .whatif-planner.is-below-target .whatif-percentage {
+  color: var(--red-text);
+}
+
 .subject-actions {
   display: grid;
   grid-template-columns: 1fr 1fr auto;

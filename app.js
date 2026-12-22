@@ -164,6 +164,94 @@
   }
 
   /**
+   * Formats a percentage rounded to one decimal place (e.g. "73.2%").
+   *
+   * @param {number} value
+   * @returns {string}
+   */
+  function formatProjectedPercent(value) {
+    return value.toFixed(1) + "%";
+  }
+
+  /**
+   * Returns the in-memory hypothetical counts for a subject, defaulting to 0/0.
+   *
+   * @param {string} subjectId
+   * @returns {{attend: number, miss: number}}
+   */
+  function getWhatIfState(subjectId) {
+    if (!whatIfBySubjectId[subjectId]) {
+      whatIfBySubjectId[subjectId] = { attend: 0, miss: 0 };
+    }
+    return whatIfBySubjectId[subjectId];
+  }
+
+  /**
+   * Updates only the What-if Attendance Planner preview inside a subject card.
+   * Does not mutate actual attendance state or localStorage.
+   *
+   * @param {HTMLElement} card
+   * @param {{id: string, attended: number, held: number}} subject
+   */
+  function updateWhatIfPreview(card, subject) {
+    var whatIf = getWhatIfState(subject.id);
+    var plannerEl = card.querySelector('[data-field="whatif-planner"]');
+    var countsEl = card.querySelector('[data-field="whatif-counts"]');
+    var statusEl = card.querySelector('[data-field="whatif-status"]');
+    var percentageEl = card.querySelector('[data-field="whatif-percentage"]');
+    var progressBarEl = card.querySelector('[data-field="whatif-progress-bar"]');
+    var progressFillEl = card.querySelector('[data-field="whatif-progress-fill"]');
+
+    var projAttended = subject.attended + whatIf.attend;
+    var projHeld = subject.held + whatIf.attend + whatIf.miss;
+    var projPct = percent(projAttended, projHeld);
+
+    countsEl.textContent = "Projected: " + projAttended + " / " + projHeld + " classes";
+    plannerEl.classList.remove("is-healthy", "is-below-target");
+
+    if (projPct === null) {
+      percentageEl.textContent = "No classes yet";
+      statusEl.textContent = "No classes";
+      statusEl.className = "status-badge status-neutral";
+      progressFillEl.style.width = "0%";
+      progressBarEl.setAttribute("aria-valuenow", "0");
+      return;
+    }
+
+    var clamped = clampPercent(projPct);
+    var meetsTarget = 100 * projAttended >= state.target * projHeld;
+
+    percentageEl.textContent = formatProjectedPercent(projPct);
+    progressFillEl.style.width = clamped + "%";
+    progressBarEl.setAttribute("aria-valuenow", String(Math.round(clamped)));
+
+    if (meetsTarget) {
+      plannerEl.classList.add("is-healthy");
+      statusEl.textContent = "On Track";
+      statusEl.className = "status-badge status-healthy";
+    } else {
+      plannerEl.classList.add("is-below-target");
+      statusEl.textContent = "Below Target";
+      statusEl.className = "status-badge status-below";
+    }
+  }
+
+  /**
+   * Finds a subject in state by its ID.
+   *
+   * @param {string} subjectId
+   * @returns {object|null}
+   */
+  function findSubjectById(subjectId) {
+    for (var i = 0; i < state.subjects.length; i++) {
+      if (state.subjects[i].id === subjectId) {
+        return state.subjects[i];
+      }
+    }
+    return null;
+  }
+
+  /**
    * Clamps a percentage value to the [0, 100] range for progress bars.
    *
    * @param {number} value
@@ -193,6 +281,8 @@
   var cardTemplate = document.getElementById("subject-card-template");
 
   var state = loadState();
+  // Ephemeral in-memory hypothetical inputs keyed by subject.id (never saved to localStorage).
+  var whatIfBySubjectId = {};
 
   /**
    * Displays a validation error message in #form-error.
@@ -289,11 +379,26 @@
       var progressFillEl = card.querySelector('[data-field="progress-fill"]');
       var adviceEl = card.querySelector('[data-field="advice"]');
       var deleteBtn = card.querySelector('[data-action="delete"]');
+      var attendLabel = card.querySelector('[data-field="whatif-attend-label"]');
+      var missLabel = card.querySelector('[data-field="whatif-miss-label"]');
+      var attendInput = card.querySelector('[data-whatif="attend"]');
+      var missInput = card.querySelector('[data-whatif="miss"]');
 
       card.dataset.id = subject.id;
       nameEl.textContent = subject.name;
       countsEl.textContent = subject.attended + " / " + subject.held + " classes";
       deleteBtn.setAttribute("aria-label", "Delete " + subject.name);
+
+      var attendInputId = "whatif-attend-" + subject.id;
+      var missInputId = "whatif-miss-" + subject.id;
+      attendInput.id = attendInputId;
+      attendLabel.setAttribute("for", attendInputId);
+      missInput.id = missInputId;
+      missLabel.setAttribute("for", missInputId);
+
+      var whatIf = getWhatIfState(subject.id);
+      attendInput.value = String(whatIf.attend);
+      missInput.value = String(whatIf.miss);
 
       var pct = percent(subject.attended, subject.held);
 
@@ -324,6 +429,8 @@
           adviceEl.textContent = "Attend the next " + mustAttend(subject.attended, subject.held, state.target) + " classes";
         }
       }
+
+      updateWhatIfPreview(card, subject);
 
       fragment.appendChild(clone);
     }
@@ -452,11 +559,108 @@
       render();
     } else if (action === "delete") {
       if (window.confirm('Delete "' + subject.name + '"?')) {
+        delete whatIfBySubjectId[subjectId];
         state.subjects.splice(subjectIndex, 1);
         saveState(state);
         render();
       }
     }
+  });
+
+  /**
+   * Validates a hypothetical input field without mutating actual attendance or localStorage.
+   *
+   * @param {HTMLInputElement} inputEl
+   * @param {HTMLElement} card
+   * @param {object} subject
+   * @param {boolean} commitOnInvalid - When true (on change/blur), restores last valid value.
+   */
+  function handleWhatIfInput(inputEl, card, subject, commitOnInvalid) {
+    var field = inputEl.dataset.whatif;
+    if (field !== "attend" && field !== "miss") {
+      return;
+    }
+
+    var whatIf = getWhatIfState(subject.id);
+    var errorEl = card.querySelector('[data-field="whatif-error"]');
+    var raw = inputEl.value;
+    var hasBadInput = Boolean(inputEl.validity && inputEl.validity.badInput);
+    var parsed = parseWholeNumberInput(raw);
+
+    if (!hasBadInput && raw.trim() === "") {
+      whatIf[field] = 0;
+      inputEl.classList.remove("is-invalid");
+      inputEl.removeAttribute("aria-invalid");
+      if (commitOnInvalid) {
+        inputEl.value = "0";
+      }
+      if (!card.querySelector('[data-whatif].is-invalid')) {
+        errorEl.textContent = "";
+        errorEl.hidden = true;
+      }
+      updateWhatIfPreview(card, subject);
+      return;
+    }
+
+    if (hasBadInput || parsed === null) {
+      if (commitOnInvalid) {
+        inputEl.value = String(whatIf[field]);
+        inputEl.classList.remove("is-invalid");
+        inputEl.removeAttribute("aria-invalid");
+        if (!card.querySelector('[data-whatif].is-invalid')) {
+          errorEl.textContent = "";
+          errorEl.hidden = true;
+        }
+      } else {
+        inputEl.classList.add("is-invalid");
+        inputEl.setAttribute("aria-invalid", "true");
+        errorEl.textContent = "Enter whole numbers (0 or greater) only.";
+        errorEl.hidden = false;
+      }
+      return;
+    }
+
+    whatIf[field] = parsed;
+    inputEl.classList.remove("is-invalid");
+    inputEl.removeAttribute("aria-invalid");
+    if (!card.querySelector('[data-whatif].is-invalid')) {
+      errorEl.textContent = "";
+      errorEl.hidden = true;
+    }
+    updateWhatIfPreview(card, subject);
+  }
+
+  // Event delegation for hypothetical planner inputs
+  subjectsList.addEventListener("input", function (event) {
+    var inputEl = event.target.closest("[data-whatif]");
+    if (!inputEl) {
+      return;
+    }
+    var card = inputEl.closest(".subject-card");
+    if (!card) {
+      return;
+    }
+    var subject = findSubjectById(card.dataset.id);
+    if (!subject) {
+      return;
+    }
+    handleWhatIfInput(inputEl, card, subject, false);
+  });
+
+  subjectsList.addEventListener("change", function (event) {
+    var inputEl = event.target.closest("[data-whatif]");
+    if (!inputEl) {
+      return;
+    }
+    var card = inputEl.closest(".subject-card");
+    if (!card) {
+      return;
+    }
+    var subject = findSubjectById(card.dataset.id);
+    if (!subject) {
+      return;
+    }
+    handleWhatIfInput(inputEl, card, subject, true);
   });
 
   // Initial render on page load

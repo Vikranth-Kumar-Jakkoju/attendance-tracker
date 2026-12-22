@@ -149,6 +149,58 @@
 
       <p class="subject-advice" data-field="advice">No classes yet</p>
 
+      <div class="whatif-planner" data-field="whatif-planner">
+        <div class="whatif-header">
+          <span class="whatif-title">What-if Attendance Planner</span>
+          <span class="whatif-counts" data-field="whatif-counts">Projected: 0 / 0 classes</span>
+        </div>
+
+        <div class="whatif-inputs">
+          <div class="whatif-field">
+            <label data-field="whatif-attend-label">Classes I will attend</label>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value="0"
+              inputmode="numeric"
+              data-whatif="attend"
+            >
+          </div>
+          <div class="whatif-field">
+            <label data-field="whatif-miss-label">Classes I will miss</label>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value="0"
+              inputmode="numeric"
+              data-whatif="miss"
+            >
+          </div>
+        </div>
+
+        <p class="whatif-error" data-field="whatif-error" role="alert" aria-live="polite" hidden></p>
+
+        <div class="whatif-result">
+          <div class="whatif-result-top">
+            <span class="status-badge status-neutral" data-field="whatif-status">No classes</span>
+            <span class="whatif-percentage" data-field="whatif-percentage">No classes yet</span>
+          </div>
+          <div
+            class="progress-track"
+            data-field="whatif-progress-bar"
+            role="progressbar"
+            aria-label="Projected attendance percentage"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <div class="progress-fill" data-field="whatif-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="subject-actions">
         <button type="button" class="btn btn-present" data-action="present">Present</button>
         <button type="button" class="btn btn-absent" data-action="absent">Absent</button>
