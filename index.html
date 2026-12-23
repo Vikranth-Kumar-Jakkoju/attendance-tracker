@@ -110,7 +110,18 @@
       <section class="subjects-section" aria-labelledby="subjects-heading">
         <div class="section-header">
           <h2 id="subjects-heading" class="section-title">Subjects</h2>
+          <button
+            type="button"
+            id="export-csv-btn"
+            class="btn btn-secondary"
+            aria-label="Export attendance report as CSV"
+            disabled
+          >
+            Export CSV
+          </button>
         </div>
+
+        <p id="export-feedback" class="form-error" role="status" aria-live="polite" hidden></p>
 
         <div id="empty-state" class="card empty-state">
           <p class="empty-title">No subjects added yet</p>

@@ -20,6 +20,9 @@ Students often struggle to keep track of their attendance across multiple subjec
 - Actionable advice per subject:
   - **On Track (green):** `"You can skip N classes"`
   - **Below Target (red):** `"Attend the next N classes"`
+- **Subject-wise Attendance Analytics:** 0–100% horizontal progress bar per subject with a dynamic target marker and legend that updates as the target or attendance changes.
+- **What-if Attendance Planner:** In-card hypothetical planner (`Classes I will attend` and `Classes I will miss`) showing a 1-decimal projected percentage, status badge, and progress bar without altering saved attendance or `localStorage`.
+- **CSV Attendance Export:** **Export CSV** button that downloads `attendance-report.csv` (`name,attended,held,percentage`) with proper CSV quoting and spreadsheet formula-injection protection (`=`, `+`, `-`, `@` prefixed with `'`).
 - Overall attendance summary with total attended/held counts, percentage, status badge, and progress bar.
 - Automatic persistence in the browser using `localStorage` (`attendance-v1`), with safe fallback if stored data is missing or invalid.
 - Responsive, mobile-first interface (tested at `360px` mobile width and desktop widths).

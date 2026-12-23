@@ -279,6 +279,8 @@
   var emptyState = document.getElementById("empty-state");
   var subjectsList = document.getElementById("subjects-list");
   var cardTemplate = document.getElementById("subject-card-template");
+  var exportCsvBtn = document.getElementById("export-csv-btn");
+  var exportFeedback = document.getElementById("export-feedback");
 
   var state = loadState();
   // Ephemeral in-memory hypothetical inputs keyed by subject.id (never saved to localStorage).
@@ -358,11 +360,13 @@
     if (state.subjects.length === 0) {
       emptyState.hidden = false;
       subjectsList.hidden = true;
+      exportCsvBtn.disabled = true;
       return;
     }
 
     emptyState.hidden = true;
     subjectsList.hidden = false;
+    exportCsvBtn.disabled = false;
 
     var fragment = document.createDocumentFragment();
 
@@ -675,6 +679,95 @@
     }
     handleWhatIfInput(inputEl, card, subject, true);
   });
+
+  /**
+   * Escapes a subject name for CSV output and protects against spreadsheet formula injection.
+   *
+   * @param {string} name
+   * @returns {string}
+   */
+  function formatCsvName(name) {
+    var safeName = String(name);
+    if (/^[=+\-@]/.test(safeName)) {
+      safeName = "'" + safeName;
+    }
+    return '"' + safeName.replace(/"/g, '""') + '"';
+  }
+
+  /**
+   * Builds a CSV string with columns: name,attended,held,percentage.
+   * Uses only actual attendance records and never mutates state or localStorage.
+   *
+   * @param {Array} subjects
+   * @returns {string}
+   */
+  function buildAttendanceCsv(subjects) {
+    var lines = ["name,attended,held,percentage"];
+
+    for (var i = 0; i < subjects.length; i++) {
+      var subject = subjects[i];
+      var pct = percent(subject.attended, subject.held);
+      var pctCell = pct === null ? "" : pct.toFixed(2);
+
+      lines.push([
+        formatCsvName(subject.name),
+        String(subject.attended),
+        String(subject.held),
+        pctCell
+      ].join(","));
+    }
+
+    return lines.join("\r\n");
+  }
+
+  /**
+   * Shows an inline feedback message for CSV export errors.
+   *
+   * @param {string} message
+   */
+  function showExportFeedback(message) {
+    exportFeedback.textContent = message;
+    exportFeedback.hidden = false;
+  }
+
+  /**
+   * Clears any inline CSV export feedback message.
+   */
+  function clearExportFeedback() {
+    exportFeedback.textContent = "";
+    exportFeedback.hidden = true;
+  }
+
+  /**
+   * Downloads the current subject attendance records as attendance-report.csv.
+   */
+  function exportAttendanceCsv() {
+    if (state.subjects.length === 0) {
+      showExportFeedback("Add at least one subject before exporting.");
+      return;
+    }
+
+    try {
+      var csvContent = buildAttendanceCsv(state.subjects);
+      var blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "attendance-report.csv";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 100);
+      clearExportFeedback();
+    } catch (err) {
+      showExportFeedback("Unable to export CSV in this browser.");
+    }
+  }
+
+  exportCsvBtn.addEventListener("click", exportAttendanceCsv);
 
   // Initial render on page load
   render();
