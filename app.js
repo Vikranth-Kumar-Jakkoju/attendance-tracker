@@ -377,6 +377,8 @@
       var percentageEl = card.querySelector('[data-field="percentage"]');
       var progressBarEl = card.querySelector('[data-field="progress-bar"]');
       var progressFillEl = card.querySelector('[data-field="progress-fill"]');
+      var targetMarkerEl = card.querySelector('[data-field="target-marker"]');
+      var targetLegendTextEl = card.querySelector('[data-field="target-legend-text"]');
       var adviceEl = card.querySelector('[data-field="advice"]');
       var deleteBtn = card.querySelector('[data-action="delete"]');
       var attendLabel = card.querySelector('[data-field="whatif-attend-label"]');
@@ -388,6 +390,8 @@
       nameEl.textContent = subject.name;
       countsEl.textContent = subject.attended + " / " + subject.held + " classes";
       deleteBtn.setAttribute("aria-label", "Delete " + subject.name);
+      targetMarkerEl.style.left = state.target + "%";
+      targetLegendTextEl.textContent = "Target: " + state.target + "%";
 
       var attendInputId = "whatif-attend-" + subject.id;
       var missInputId = "whatif-miss-" + subject.id;
@@ -409,13 +413,22 @@
         adviceEl.textContent = "No classes yet";
         progressFillEl.style.width = "0%";
         progressBarEl.setAttribute("aria-valuenow", "0");
+        progressBarEl.setAttribute(
+          "aria-label",
+          subject.name + " attendance: No classes yet, target " + state.target + "%"
+        );
       } else {
         var clamped = clampPercent(pct);
         var meetsTarget = 100 * subject.attended >= state.target * subject.held;
+        var formattedPct = formatPercent(pct);
 
-        percentageEl.textContent = formatPercent(pct);
+        percentageEl.textContent = formattedPct;
         progressFillEl.style.width = clamped + "%";
         progressBarEl.setAttribute("aria-valuenow", String(Math.round(clamped)));
+        progressBarEl.setAttribute(
+          "aria-label",
+          subject.name + " attendance: " + formattedPct + ", target " + state.target + "%"
+        );
 
         if (meetsTarget) {
           card.classList.add("is-healthy");

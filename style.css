@@ -467,6 +467,60 @@ body {
   color: var(--red-text);
 }
 
+/* Subject-wise Attendance Analytics Bar & Target Marker */
+.subject-analytics {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.analytics-bar-wrap {
+  position: relative;
+  padding: 4px 0;
+}
+
+.analytics-track {
+  height: 12px;
+}
+
+.target-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--text-primary);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1.5px #ffffff;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.analytics-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.analytics-target-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.target-legend-swatch {
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  background-color: var(--text-primary);
+  border-radius: 1px;
+}
+
 /* What-if Attendance Planner (hypothetical preview) */
 .whatif-planner {
   display: flex;

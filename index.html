@@ -135,16 +135,34 @@
         </div>
       </div>
 
-      <div
-        class="progress-track"
-        data-field="progress-bar"
-        role="progressbar"
-        aria-label="Subject attendance percentage"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-      >
-        <div class="progress-fill" data-field="progress-fill" style="width: 0%;"></div>
+      <div class="subject-analytics">
+        <div class="analytics-bar-wrap">
+          <div
+            class="progress-track analytics-track"
+            data-field="progress-bar"
+            role="progressbar"
+            aria-label="Subject attendance percentage"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <div class="progress-fill" data-field="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div
+            class="target-marker"
+            data-field="target-marker"
+            style="left: 75%;"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <div class="analytics-scale">
+          <span>0%</span>
+          <span class="analytics-target-legend" data-field="target-legend">
+            <span class="target-legend-swatch" aria-hidden="true"></span>
+            <span data-field="target-legend-text">Target: 75%</span>
+          </span>
+          <span>100%</span>
+        </div>
       </div>
 
       <p class="subject-advice" data-field="advice">No classes yet</p>
