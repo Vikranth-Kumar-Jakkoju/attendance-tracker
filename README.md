@@ -60,11 +60,6 @@ No build tools or package installation are required.
 
 `https://Vikranth-Kumar-Jakkoju.github.io/attendance-tracker/`
 
-## AI Tools Used
-
-- **Google Antigravity:** Used for AI-assisted code implementation and verification.
-- **ChatGPT:** Used for project planning, prompt preparation, implementation guidance, and code review.
-
 ## Limitations
 
 - All data is stored locally in the current browser using `localStorage`.
